@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.1
+
+Backward compatible. Public method names, parameters and return shapes are unchanged.
+
+### Fixed
+- An HTTP 429 (rate limit) response without an `x-rate-limit-reset` header no longer crashes with
+  `Undefined array key "x-rate-limit-reset"` (upstream `ontraport/sdk-php` `CurlClient.php:284`).
+  This was a regression in v1.2.0, when the patched bundled SDK was dropped.
+  The SDK now uses `Linups\OntraportLaravel\Support\CurlClient`, which extends the SDK's `CurlClient`.
+  It builds and validates requests the same way. Differences:
+  - The wait before a retry comes from `x-rate-limit-reset`, then `Retry-After`, then exponential
+    backoff (1s, 2s, 4s). Each wait is clamped to 1–60 seconds.
+  - Up to 3 retries instead of 1. If Ontraport still answers 429, its response is returned as before.
+  - No `curl_close()` call, so no PHP 8.5 deprecation notice from the HTTP client.
+
 ## v1.3.0
 
 Backward compatible.
@@ -45,7 +60,7 @@ Backward compatible. Public method names, parameters and return shapes are uncha
 - Upstream `ontraport/sdk-php` 1.3.0 still triggers PHP 8.4/8.5 deprecation notices
   (implicitly nullable parameter, `curl_close()`). They are not errors, and Laravel sends them to the
   `deprecations` log channel.
-- Upstream does not guard a missing `x-rate-limit-reset` header on HTTP 429 responses.
+- Upstream does not guard a missing `x-rate-limit-reset` header on HTTP 429 responses (fixed in v1.3.1).
 
 ## v1.1.0
 

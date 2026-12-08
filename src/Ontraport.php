@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Linups\OntraportLaravel\Events\ChargeFailed;
 use Linups\OntraportLaravel\Exceptions\OntraportException;
+use Linups\OntraportLaravel\Support\CurlClient;
 use Linups\OntraportLaravel\Support\Redactor;
 use OntraportAPI\ObjectType;
 use OntraportAPI\Ontraport as APIontraport;
@@ -43,9 +44,12 @@ class Ontraport extends ABSontraport
 
     public function __construct()
     {
+        // The SDK copies the credentials onto the HTTP client (setHttpClient() -> setCredentials()).
+        // Our client handles HTTP 429 responses that have no x-rate-limit-reset header.
         $this->client = new APIontraport(
             $this->credential('app_id', 'ONTRAPORT_APP_ID'),
             $this->credential('app_key', 'ONTRAPORT_APP_KEY'),
+            new CurlClient(),
         );
     }
 
