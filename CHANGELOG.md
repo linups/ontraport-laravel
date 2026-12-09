@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.2
+
+Backward compatible. The exception message keeps its format; two keys are added at the end.
+
+### Added
+- `OntraportException` context (and message) now includes `httpStatus` and `curlError` of the last
+  request, so an empty response can be told apart: timeout or connection error (`curlError` set,
+  `httpStatus` 0), server error (5xx) or rate limit (429).
+- `Support\CurlClient::getLastCurlError()` returns e.g. `cURL error 28: Operation timed out ...`,
+  or null when a response was received.
+
 ## v1.3.1
 
 Backward compatible. Public method names, parameters and return shapes are unchanged.

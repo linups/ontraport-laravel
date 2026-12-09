@@ -37,6 +37,8 @@ class CurlClient extends SdkCurlClient
 
     private $lastStatusCode;
 
+    private ?string $lastCurlError = null;
+
     public function setRequestHeader($header, $value)
     {
         $this->requestHeaders[$header] = $header . ': ' . $value;
@@ -60,6 +62,20 @@ class CurlClient extends SdkCurlClient
     public function setLastStatusCode($statusCode)
     {
         $this->lastStatusCode = $statusCode;
+    }
+
+    /**
+     * The transport error of the last request, e.g. "cURL error 28: Operation timed out ...",
+     * or null when cURL got a response (whatever its HTTP status).
+     */
+    public function getLastCurlError(): ?string
+    {
+        return $this->lastCurlError;
+    }
+
+    public function setLastCurlError(?string $error): void
+    {
+        $this->lastCurlError = $error;
     }
 
     /**
@@ -159,8 +175,8 @@ class CurlClient extends SdkCurlClient
     }
 
     /**
-     * Send the prepared request and record its status code. Clears `$headers` first; the
-     * header callback fills it again from the response.
+     * Send the prepared request and record its status code and cURL error. Clears `$headers`
+     * first; the header callback fills it again from the response.
      *
      * @param array<string, string> $headers Response headers, keys lower-cased.
      * @return string|false
@@ -170,6 +186,8 @@ class CurlClient extends SdkCurlClient
         $headers = [];
         $result = curl_exec($curlHandle);
         $this->lastStatusCode = curl_getinfo($curlHandle, CURLINFO_HTTP_CODE);
+        $errno = curl_errno($curlHandle);
+        $this->lastCurlError = $errno === 0 ? null : sprintf('cURL error %d: %s', $errno, curl_error($curlHandle));
 
         return $result;
     }

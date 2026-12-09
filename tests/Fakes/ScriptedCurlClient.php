@@ -10,7 +10,7 @@ use Linups\OntraportLaravel\Support\CurlClient;
  */
 class ScriptedCurlClient extends CurlClient
 {
-    /** @var array<int, array{0: int, 1: array<string, string>, 2: string}> */
+    /** @var array<int, array{0: int, 1: array<string, string>, 2: string|false, 3: ?string}> */
     private array $responses = [];
 
     /** @var array<int, int> */
@@ -21,7 +21,15 @@ class ScriptedCurlClient extends CurlClient
     /** @param array<string, string> $headers */
     public function respond(int $status, string $body, array $headers = []): self
     {
-        $this->responses[] = [$status, $headers, $body];
+        $this->responses[] = [$status, $headers, $body, null];
+
+        return $this;
+    }
+
+    /** A transport failure: curl_exec() returns false, status 0. */
+    public function failTransport(string $curlError): self
+    {
+        $this->responses[] = [0, [], false, $curlError];
 
         return $this;
     }
@@ -32,9 +40,10 @@ class ScriptedCurlClient extends CurlClient
             throw new \LogicException('Unexpected request (no scripted response)');
         }
 
-        [$status, $headers, $body] = array_shift($this->responses);
+        [$status, $headers, $body, $curlError] = array_shift($this->responses);
         $this->sends++;
         $this->setLastStatusCode($status);
+        $this->setLastCurlError($curlError);
 
         return $body;
     }

@@ -16,6 +16,9 @@ class FakeHttpClient extends CurlClient
     /** @var array<int, string|false> */
     private array $responses = [];
 
+    /** Returned by getLastStatusCode(). */
+    public int $statusCode = 200;
+
     public function __construct()
     {
         parent::__construct('test-key', 'test-app-id');
@@ -64,7 +67,7 @@ class FakeHttpClient extends CurlClient
 
     public function getLastStatusCode()
     {
-        return 200;
+        return $this->statusCode;
     }
 
     /** @return array<string, mixed> */

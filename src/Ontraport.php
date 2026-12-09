@@ -552,12 +552,33 @@ class Ontraport extends ABSontraport
 
     /**
      * @throws OntraportException Message keeps the pre-v1.1 `<pre>print_r(...)</pre>` format.
+     *                            `httpStatus` and `curlError` of the last request are appended to the context.
      */
     private function fail(string $name, array $context): never
     {
-        $context = Redactor::redact(['name' => $name] + $context);
+        $context = Redactor::redact(['name' => $name] + $context + $this->transportDetails());
 
         throw new OntraportException('<pre>' . print_r($context, true) . '</pre>', $context);
+    }
+
+    /**
+     * HTTP status and cURL error of the last request, so an empty response can be told apart
+     * (timeout, connection error, 5xx, 429). Never throws: it must not hide the real failure.
+     *
+     * @return array{httpStatus: mixed, curlError: ?string}
+     */
+    private function transportDetails(): array
+    {
+        try {
+            $http = $this->client->getHttpClient();
+
+            return [
+                'httpStatus' => $http->getLastStatusCode(),
+                'curlError' => $http instanceof CurlClient ? $http->getLastCurlError() : null,
+            ];
+        } catch (\Throwable) {
+            return ['httpStatus' => null, 'curlError' => null];
+        }
     }
 
     private function reportChargeFailure(array $data, object $result, $rawResponse): void

@@ -119,7 +119,9 @@ Event::listen(ChargeFailed::class, function (ChargeFailed $event) {
 Failed calls throw `Linups\OntraportLaravel\Exceptions\OntraportException`, which extends `\Exception`.
 The message keeps its `<pre>print_r(...)</pre>` format. Card numbers, expiry dates and security
 codes are redacted. `getContext()` returns the same details as an array, and `getMethodName()`
-returns the name of the method that failed.
+returns the name of the method that failed. The details end with `httpStatus` and `curlError` of
+the last request: an empty `rawResponse` with a `curlError` means a timeout or connection error,
+otherwise check `httpStatus` (5xx, 429).
 
 ## Ontraport SDK
 
